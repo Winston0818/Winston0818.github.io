@@ -66,13 +66,14 @@
 
   if (hasMS) {
     coverURL = makeCover();
+    // 注意：媒体控制条上系统只按已注册的 action 决定显示哪些按钮，
+    // 紧凑视图里 seek 会挤掉切歌按钮。这里只注册切歌 + 播放暂停，
+    // 让锁屏/通知栏显示 上一曲 / 播放暂停 / 下一曲。页面内的快进快退按钮不受影响。
     var handlers = {
       play: function () { if (audio.paused) toggle(); },
       pause: function () { if (!audio.paused) audio.pause(); },
       previoustrack: function () { prev(); },
-      nexttrack: function () { next(); },
-      seekbackward: function () { seekBy(-15); },
-      seekforward: function () { seekBy(15); }
+      nexttrack: function () { next(); }
     };
     Object.keys(handlers).forEach(function (action) {
       try { navigator.mediaSession.setActionHandler(action, handlers[action]); } catch (e) {}
