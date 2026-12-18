@@ -167,11 +167,22 @@
     syncMediaSession();
   }
 
+  // 音频地址：优先走 jsDelivr（国内加速），失败自动回退原站。
+  // 分卷仓库各约 128MB，低于 jsDelivr 150MB 软限制，可被真正缓存。
+  var CDN_A = 'https://cdn.jsdelivr.net/gh/Winston0818/lizhi-audio-a@main/';
+  var CDN_B = 'https://cdn.jsdelivr.net/gh/Winston0818/lizhi-audio-b@main/';
+  function cdnSrc(t) {
+    var base = t.no < 42 ? CDN_A : CDN_B;
+    return base + encodeURIComponent(t.file);
+  }
+
   function play(i) {
     if (i === current && !audio.paused) return;
     current = ((i % total) + total) % total;
     var t = tracks[current];
-    audio.src = 'audio/' + encodeURIComponent(t.file);
+    // 加载失败时只回退一次，避免死循环
+    audio.dataset.fallback = '';
+    audio.src = cdnSrc(t);
     showTrack(current);
     highlight();
     var p = audio.play();
@@ -271,6 +282,14 @@
     elKnob.style.left = '0%';
     syncPosition();
   });
+  // CDN 加载失败时回退到原站同目录（只在未回退过时执行一次）
+  audio.addEventListener('error', function () {
+    if (current < 0 || audio.dataset.fallback === '1') return;
+    audio.dataset.fallback = '1';
+    audio.src = 'audio/' + encodeURIComponent(tracks[current].file);
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () {});
+  });
 
   // 初始化
   buildList();
@@ -278,6 +297,7 @@
     current = 0;
     showTrack(0);
     highlight();
-    audio.src = 'audio/' + encodeURIComponent(tracks[0].file);
+    audio.dataset.fallback = '';
+    audio.src = cdnSrc(tracks[0]);
   }
 })();
