@@ -26,6 +26,85 @@
   var current = -1;
   var total = tracks.length;
   var seeking = false;   // 拖动进度条中
+  var lastPosSync = 0;   // 上次同步给系统的播放位置
+
+  /* ===== 系统媒体会话：锁屏 / 通知栏控制，并尽量让音频在息屏后继续播放 ===== */
+  var hasMS = ('mediaSession' in navigator);
+  var coverURL = '';
+
+  // 用 canvas 生成一张黑胶封面作为锁屏 / 通知栏的专辑图，无需额外图片文件
+  function makeCover() {
+    try {
+      var c = document.createElement('canvas');
+      c.width = c.height = 512;
+      var g = c.getContext('2d');
+      g.fillStyle = '#161310';
+      g.fillRect(0, 0, 512, 512);
+      var cx = 256, cy = 232, r = 178;
+      var grad = g.createRadialGradient(cx, cy, 18, cx, cy, r);
+      grad.addColorStop(0, '#2b2723');
+      grad.addColorStop(1, '#0d0c0a');
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.055)';
+      for (var i = 0; i < 24; i++) {
+        g.beginPath(); g.arc(cx, cy, 62 + i * 4.7, 0, Math.PI * 2); g.stroke();
+      }
+      g.fillStyle = '#a8482a';
+      g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#f3e0c0';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 40px "Songti SC", serif'; g.fillText('民谣', cx, cy + 8);
+      g.font = '15px Georgia'; g.fillText('LI ZHI', cx, cy - 28);
+      g.fillStyle = '#100e0c';
+      g.beginPath(); g.arc(cx, cy, 6, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#c8a45c'; g.font = '19px Georgia';
+      g.fillText('33 1/3 RPM · FOLK RECORDS', 256, 470);
+      return c.toDataURL('image/png');
+    } catch (e) { return ''; }
+  }
+
+  if (hasMS) {
+    coverURL = makeCover();
+    var handlers = {
+      play: function () { if (audio.paused) toggle(); },
+      pause: function () { if (!audio.paused) audio.pause(); },
+      previoustrack: function () { prev(); },
+      nexttrack: function () { next(); },
+      seekbackward: function () { seekBy(-15); },
+      seekforward: function () { seekBy(15); }
+    };
+    Object.keys(handlers).forEach(function (action) {
+      try { navigator.mediaSession.setActionHandler(action, handlers[action]); } catch (e) {}
+    });
+  }
+
+  // 同步曲目信息到锁屏 / 通知栏
+  function syncMediaSession() {
+    if (!hasMS || current < 0) return;
+    var t = tracks[current];
+    var meta = { title: t.name, artist: '李志', album: '民谣留声机' };
+    if (coverURL) meta.artwork = [{ src: coverURL, sizes: '512x512', type: 'image/png' }];
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata(meta);
+    } catch (e) {
+      try { navigator.mediaSession.metadata = meta; } catch (e2) {}
+    }
+    try { navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing'; } catch (e) {}
+    syncPosition();
+  }
+
+  // 同步播放进度，让锁屏进度条可用
+  function syncPosition() {
+    if (!hasMS || !isFinite(audio.duration) || audio.duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: audio.duration,
+        playbackRate: audio.playbackRate || 1,
+        position: Math.min(audio.currentTime, audio.duration)
+      });
+    } catch (e) {}
+  }
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -84,6 +163,7 @@
     elTitle.textContent = t.name;
     elIndex.textContent = pad(i + 1) + ' / ' + total;
     document.title = t.name + ' · 李志';
+    syncMediaSession();
   }
 
   function play(i) {
@@ -115,6 +195,7 @@
     if (!isFinite(audio.duration) || audio.duration <= 0) return;
     var t = audio.currentTime + sec;
     audio.currentTime = Math.max(0, Math.min(audio.duration, t));
+    syncPosition();
   }
 
   // 列表抽屉
@@ -147,6 +228,7 @@
     elFill.style.width = (ratio * 100) + '%';
     elKnob.style.left = (ratio * 100) + '%';
     elCur.textContent = fmt(audio.currentTime);
+    syncPosition();
   }
   elProgress.addEventListener('pointerdown', function (e) {
     seeking = true;
@@ -160,8 +242,14 @@
   elProgress.addEventListener('pointercancel', function () { seeking = false; });
 
   // 音频事件
-  audio.addEventListener('play', function () { document.body.classList.add('playing'); });
-  audio.addEventListener('pause', function () { document.body.classList.remove('playing'); });
+  audio.addEventListener('play', function () {
+    document.body.classList.add('playing');
+    try { navigator.mediaSession && (navigator.mediaSession.playbackState = 'playing'); } catch (e) {}
+  });
+  audio.addEventListener('pause', function () {
+    document.body.classList.remove('playing');
+    try { navigator.mediaSession && (navigator.mediaSession.playbackState = 'paused'); } catch (e) {}
+  });
   audio.addEventListener('ended', next);
   audio.addEventListener('timeupdate', function () {
     if (seeking) return;
@@ -170,11 +258,17 @@
     elFill.style.width = (ratio * 100) + '%';
     elKnob.style.left = (ratio * 100) + '%';
     elCur.textContent = fmt(audio.currentTime);
+    // 每 5 秒同步一次进度给系统，避免频繁调用
+    if (Math.abs(audio.currentTime - lastPosSync) >= 5 || audio.currentTime < lastPosSync) {
+      lastPosSync = audio.currentTime;
+      syncPosition();
+    }
   });
   audio.addEventListener('loadedmetadata', function () {
     elDur.textContent = fmt(audio.duration);
     elFill.style.width = '0%';
     elKnob.style.left = '0%';
+    syncPosition();
   });
 
   // 初始化
