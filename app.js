@@ -1,4 +1,4 @@
-/* 李志 · 民谣留声机 —— 播放逻辑 */
+/* 李志 · 民谣留声机 —— 播放逻辑（手机优先） */
 (function () {
   'use strict';
 
@@ -9,15 +9,23 @@
   var elList = document.getElementById('tracklist');
   var elCount = document.getElementById('panelCount');
   var elFill = document.getElementById('progressFill');
+  var elKnob = document.getElementById('progressKnob');
   var elProgress = document.getElementById('progress');
   var elCur = document.getElementById('curTime');
   var elDur = document.getElementById('durTime');
   var btnPlay = document.getElementById('playBtn');
   var btnPrev = document.getElementById('prevBtn');
   var btnNext = document.getElementById('nextBtn');
+  var btnRew = document.getElementById('rewBtn');
+  var btnFf = document.getElementById('ffBtn');
+  var btnOpen = document.getElementById('openList');
+  var btnClose = document.getElementById('closeList');
+  var mask = document.getElementById('mask');
+  var sheet = document.getElementById('sheet');
 
   var current = -1;
   var total = tracks.length;
+  var seeking = false;   // 拖动进度条中
 
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
@@ -30,7 +38,7 @@
 
   // 构建曲目列表
   function buildList() {
-    elCount.textContent = total;
+    elCount.textContent = total + ' 首 · 李志';
     var frag = document.createDocumentFragment();
     tracks.forEach(function (t, i) {
       var li = document.createElement('li');
@@ -47,7 +55,10 @@
       li.appendChild(no);
       li.appendChild(name);
       li.appendChild(eq);
-      li.addEventListener('click', function () { play(i); });
+      li.addEventListener('click', function () {
+        play(i);
+        closeSheet();
+      });
       frag.appendChild(li);
     });
     elList.appendChild(frag);
@@ -83,7 +94,7 @@
     showTrack(current);
     highlight();
     var p = audio.play();
-    if (p && p.catch) p.catch(function () { /* 自动播放被拦截时静默 */ });
+    if (p && p.catch) p.catch(function () {});
   }
 
   function toggle() {
@@ -99,39 +110,71 @@
   function next() { play(current + 1); }
   function prev() { play(current - 1); }
 
+  // 快退 / 快进 15 秒
+  function seekBy(sec) {
+    if (!isFinite(audio.duration) || audio.duration <= 0) return;
+    var t = audio.currentTime + sec;
+    audio.currentTime = Math.max(0, Math.min(audio.duration, t));
+  }
+
+  // 列表抽屉
+  function openSheet() {
+    sheet.classList.add('show');
+    mask.classList.add('show');
+  }
+  function closeSheet() {
+    sheet.classList.remove('show');
+    mask.classList.remove('show');
+  }
+
   btnPlay.addEventListener('click', toggle);
   btnNext.addEventListener('click', next);
   btnPrev.addEventListener('click', prev);
+  btnRew.addEventListener('click', function () { seekBy(-15); });
+  btnFf.addEventListener('click', function () { seekBy(15); });
+  btnOpen.addEventListener('click', openSheet);
+  btnClose.addEventListener('click', closeSheet);
+  mask.addEventListener('click', closeSheet);
 
-  // 点击进度条跳转
-  elProgress.addEventListener('click', function (e) {
+  // 进度条：点击 + 拖动均可跳转
+  function seekFromEvent(e) {
     if (!isFinite(audio.duration) || audio.duration <= 0) return;
     var rect = elProgress.getBoundingClientRect();
-    var ratio = (e.clientX - rect.left) / rect.width;
+    var x = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+    var ratio = (x - rect.left) / rect.width;
     ratio = Math.max(0, Math.min(1, ratio));
     audio.currentTime = ratio * audio.duration;
+    elFill.style.width = (ratio * 100) + '%';
+    elKnob.style.left = (ratio * 100) + '%';
+    elCur.textContent = fmt(audio.currentTime);
+  }
+  elProgress.addEventListener('pointerdown', function (e) {
+    seeking = true;
+    elProgress.setPointerCapture && elProgress.setPointerCapture(e.pointerId);
+    seekFromEvent(e);
   });
+  elProgress.addEventListener('pointermove', function (e) {
+    if (seeking) seekFromEvent(e);
+  });
+  elProgress.addEventListener('pointerup', function () { seeking = false; });
+  elProgress.addEventListener('pointercancel', function () { seeking = false; });
 
   // 音频事件
   audio.addEventListener('play', function () { document.body.classList.add('playing'); });
   audio.addEventListener('pause', function () { document.body.classList.remove('playing'); });
   audio.addEventListener('ended', next);
   audio.addEventListener('timeupdate', function () {
+    if (seeking) return;
     var d = audio.duration;
-    if (isFinite(d) && d > 0) elFill.style.width = (audio.currentTime / d * 100) + '%';
+    var ratio = (isFinite(d) && d > 0) ? (audio.currentTime / d) : 0;
+    elFill.style.width = (ratio * 100) + '%';
+    elKnob.style.left = (ratio * 100) + '%';
     elCur.textContent = fmt(audio.currentTime);
   });
   audio.addEventListener('loadedmetadata', function () {
     elDur.textContent = fmt(audio.duration);
     elFill.style.width = '0%';
-  });
-
-  // 键盘快捷键
-  document.addEventListener('keydown', function (e) {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-    if (e.code === 'Space') { e.preventDefault(); toggle(); }
-    else if (e.code === 'ArrowRight') { e.preventDefault(); next(); }
-    else if (e.code === 'ArrowLeft') { e.preventDefault(); prev(); }
+    elKnob.style.left = '0%';
   });
 
   // 初始化

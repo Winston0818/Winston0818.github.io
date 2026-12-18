@@ -2,123 +2,100 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#141210">
 <title>李志 · 民谣留声机</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- 背景装饰：麦穗 / 声波 -->
-<svg class="bg-deco bg-deco-left" viewBox="0 0 120 320" aria-hidden="true">
-  <path d="M60 310 C60 240 40 190 60 120 C75 70 55 30 60 10" fill="none" stroke="currentColor" stroke-width="1.2"/>
-  <g fill="none" stroke="currentColor" stroke-width="1.2">
-    <path d="M60 250 q-26 -8 -30 -30 q22 2 30 24"/><path d="M60 250 q26 -8 30 -30 q-22 2 -30 24"/>
-    <path d="M60 200 q-26 -8 -30 -30 q22 2 30 24"/><path d="M60 200 q26 -8 30 -30 q-22 2 -30 24"/>
-    <path d="M60 150 q-26 -8 -30 -30 q22 2 30 24"/><path d="M60 150 q26 -8 30 -30 q-22 2 -30 24"/>
-    <path d="M60 100 q-24 -8 -27 -28 q20 2 27 22"/><path d="M60 100 q24 -8 27 -28 q-20 2 -27 22"/>
-    <path d="M60 60 q-20 -6 -22 -24 q17 2 22 18"/><path d="M60 60 q20 -6 22 -24 q-17 2 -22 18"/>
-  </g>
-</svg>
-<svg class="bg-deco bg-deco-right" viewBox="0 0 120 320" aria-hidden="true">
-  <path d="M60 310 C60 240 80 190 60 120 C45 70 65 30 60 10" fill="none" stroke="currentColor" stroke-width="1.2"/>
-  <g fill="none" stroke="currentColor" stroke-width="1.2">
-    <path d="M60 250 q26 -8 30 -30 q-22 2 -30 24"/><path d="M60 250 q-26 -8 -30 -30 q22 2 30 24"/>
-    <path d="M60 200 q26 -8 30 -30 q-22 2 -30 24"/><path d="M60 200 q-26 -8 -30 -30 q22 2 30 24"/>
-    <path d="M60 150 q26 -8 30 -30 q-22 2 -30 24"/><path d="M60 150 q-26 -8 -30 -30 q22 2 30 24"/>
-    <path d="M60 100 q24 -8 27 -28 q-20 2 -27 22"/><path d="M60 100 q-24 -8 -27 -28 q20 2 27 22"/>
-    <path d="M60 60 q20 -6 22 -24 q-17 2 -22 18"/><path d="M60 60 q-20 -6 -22 -24 q17 2 22 18"/>
-  </g>
-</svg>
-
 <div class="grain" aria-hidden="true"></div>
 
-<main class="wrap">
+<div class="app">
 
-  <header class="masthead">
-    <div class="brand">
-      <div class="brand-cn">李志</div>
-      <div class="brand-en">LI ZHI &nbsp;·&nbsp; FOLK RECORDS</div>
-    </div>
-    <div class="motto">
-      <p class="motto-main">民谣 · 自由 · 在路上</p>
-      <p class="motto-sub">「 这个世界会好吗 」&nbsp;&nbsp;「 关于郑州的记忆 」&nbsp;&nbsp;「 热河 」</p>
-    </div>
+  <header class="topbar">
+    <div class="logo">李志<span>FOLK RECORDS</span></div>
+    <button class="icon-btn" id="openList" type="button" aria-label="播放列表" title="播放列表">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    </button>
   </header>
 
-  <div class="rule"><span class="rule-star">✳</span></div>
+  <main class="stage">
 
-  <section class="stage">
-
-    <!-- 唱片 + 控制 -->
-    <div class="deck">
-      <div class="turntable">
-        <div class="tonearm" aria-hidden="true">
-          <span class="arm-base"></span>
-          <span class="arm-stick"></span>
-          <span class="arm-head"></span>
-        </div>
-        <div class="vinyl" id="vinyl" aria-hidden="true">
-          <div class="vinyl-grooves"></div>
-          <div class="vinyl-label">
-            <span class="label-top">LI ZHI</span>
-            <span class="label-mid">民谣</span>
-            <span class="label-bottom">33⅓ RPM</span>
-          </div>
-          <div class="vinyl-hole"></div>
-        </div>
+    <div class="turntable">
+      <div class="tonearm" aria-hidden="true">
+        <span class="arm-base"></span>
+        <span class="arm-stick"></span>
+        <span class="arm-head"></span>
       </div>
-
-      <div class="now-playing">
-        <div class="np-tag">正在播放 &nbsp;NOW PLAYING</div>
-        <h1 class="np-title" id="npTitle">—</h1>
-        <div class="np-meta">
-          <span id="npIndex">00 / 83</span>
-          <span class="dot">·</span>
-          <span>李志</span>
+      <div class="vinyl" id="vinyl" aria-hidden="true">
+        <div class="vinyl-grooves"></div>
+        <div class="vinyl-label">
+          <span class="label-top">LI ZHI</span>
+          <span class="label-mid">民谣</span>
+          <span class="label-bottom">33⅓ RPM</span>
         </div>
+        <div class="vinyl-hole"></div>
       </div>
-
-      <div class="progress-wrap">
-        <div class="progress" id="progress"><div class="progress-fill" id="progressFill"></div></div>
-        <div class="time">
-          <span id="curTime">0:00</span>
-          <span id="durTime">0:00</span>
-        </div>
-      </div>
-
-      <div class="controls">
-        <button class="btn btn-skip" id="prevBtn" type="button" aria-label="上一曲" title="上一曲">
-          <svg viewBox="0 0 24 24"><path d="M7 6v12M18 5.5v13L9 12z"/></svg>
-        </button>
-        <button class="btn btn-play" id="playBtn" type="button" aria-label="播放/暂停" title="播放 / 暂停">
-          <svg class="ico-play" viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg>
-          <svg class="ico-pause" viewBox="0 0 24 24"><path d="M7 4.5h4v15H7zM13 4.5h4v15h-4z"/></svg>
-        </button>
-        <button class="btn btn-skip" id="nextBtn" type="button" aria-label="下一曲" title="下一曲">
-          <svg viewBox="0 0 24 24"><path d="M17 6v12M6 5.5v13L15 12z"/></svg>
-        </button>
-      </div>
-
-      <p class="hint">空格播放 / 暂停&nbsp;&nbsp;·&nbsp;&nbsp;← → 切歌</p>
     </div>
 
-    <!-- 曲目列表 -->
-    <div class="panel">
-      <div class="panel-head">
-        <h2>曲目 <span class="panel-count" id="panelCount">83</span></h2>
-        <span class="panel-label">TRACKLIST</span>
-      </div>
-      <ol class="tracklist" id="tracklist"></ol>
+    <div class="track-meta">
+      <h1 id="npTitle">—</h1>
+      <p><span id="npIndex">01 / 83</span><i>·</i>李志</p>
     </div>
 
-  </section>
+    <div class="seek">
+      <div class="bar" id="progress">
+        <div class="rail"></div>
+        <div class="fill" id="progressFill"></div>
+        <div class="knob" id="progressKnob"></div>
+      </div>
+      <div class="times"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
+    </div>
 
-  <footer class="footer">
-    <span>梵高先生 · 热河 · 天空之城 · 米店 · 山阴路的夏天</span>
-    <span class="footer-right">在路上，便是自由 &nbsp; ON THE ROAD, ON THE RUN</span>
-  </footer>
+    <div class="controls">
+      <button class="ctl ctl-seek" id="rewBtn" type="button" aria-label="快退15秒" title="快退 15 秒">
+        <svg viewBox="0 0 32 32">
+          <path d="M16 6a10 10 0 1 0 9.4 6.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M16 2.5l-3.6 3.6L16 9.7z" fill="currentColor"/>
+          <text x="16" y="20" text-anchor="middle" font-size="9" font-family="Arial, sans-serif" fill="currentColor" stroke="none">15</text>
+        </svg>
+      </button>
+      <button class="ctl ctl-skip" id="prevBtn" type="button" aria-label="上一曲" title="上一曲">
+        <svg viewBox="0 0 24 24"><path d="M7 6v12M18 5.5v13L9 12z"/></svg>
+      </button>
+      <button class="ctl ctl-play" id="playBtn" type="button" aria-label="播放/暂停" title="播放 / 暂停">
+        <svg class="ico-play" viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg>
+        <svg class="ico-pause" viewBox="0 0 24 24"><path d="M7 4.5h4v15H7zM13 4.5h4v15h-4z"/></svg>
+      </button>
+      <button class="ctl ctl-skip" id="nextBtn" type="button" aria-label="下一曲" title="下一曲">
+        <svg viewBox="0 0 24 24"><path d="M17 6v12M6 5.5v13L15 12z"/></svg>
+      </button>
+      <button class="ctl ctl-seek" id="ffBtn" type="button" aria-label="快进15秒" title="快进 15 秒">
+        <svg viewBox="0 0 32 32">
+          <path d="M16 6a10 10 0 1 1-9.4 6.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M16 2.5l3.6 3.6L16 9.7z" fill="currentColor"/>
+          <text x="16" y="20" text-anchor="middle" font-size="9" font-family="Arial, sans-serif" fill="currentColor" stroke="none">15</text>
+        </svg>
+      </button>
+    </div>
 
-</main>
+  </main>
+</div>
+
+<div class="mask" id="mask" aria-hidden="true"></div>
+
+<section class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-head">
+    <div>
+      <h2>播放列表</h2>
+      <span id="panelCount">83 首 · 李志</span>
+    </div>
+    <button class="close" id="closeList" type="button" aria-label="关闭">✕</button>
+  </div>
+  <p class="sheet-quote">「 这个世界会好吗 」&nbsp;「 关于郑州的记忆 」&nbsp;「 热河 」</p>
+  <ol class="tracklist" id="tracklist"></ol>
+</section>
 
 <audio id="audio" preload="metadata"></audio>
 <script src="tracks.js"></script>
